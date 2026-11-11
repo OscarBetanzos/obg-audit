@@ -196,7 +196,18 @@ td.num,td.r{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-sp
 .pl tr.grand td{border-bottom:3px double var(--ink);font-family:var(--f-display);font-size:18px;font-weight:700;padding:14px 0}
 .pl tr.grand td.r{font-family:var(--f-mono)}
 
-/* Aviso de datos de ejemplo */
+/* Bienvenida */
+.welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;padding:24px 26px;border-color:color-mix(in srgb,var(--gold) 40%,var(--line))}
+.welcome .eyebrow{font:600 11px/1 var(--f-body);text-transform:uppercase;letter-spacing:.12em;color:var(--gold)}
+.welcome h2{font-size:24px;margin:8px 0 8px}
+.welcome p{margin:0;color:var(--muted);max-width:52ch}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);flex-wrap:wrap}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--f-mono);background:var(--side);color:var(--gold);flex:none}
+.steps b{flex:1;font-weight:600;font-size:14px;min-width:160px}
+.steps span,.steps a{font-size:13px;color:var(--muted)}
+.steps a{color:var(--accent)}
+@media (max-width:860px){.welcome{grid-template-columns:1fr}}
 .banner{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:var(--r);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);font-size:14px;flex-wrap:wrap}
 .banner b{font-weight:600}
 .banner .spacer{flex:1}
@@ -496,11 +507,12 @@ function render() {
   const r = range();
   $("#title").textContent = VIEWS[current][0];
   $("#crumb").textContent = ["inventario", "ajustes"].includes(current) ? S.config.negocio : `${fdate(r.from)} — ${fdate(r.to)}`;
-  $("#view").innerHTML = (S.config.demo ? demoBanner() : "") + VIEW_FN[current](r);
+  $("#view").innerHTML = (!S.productos.length && current !== "ajustes" ? welcome() : "") + VIEW_FN[current](r);
   document.title = `${VIEWS[current][0]} · OBG Audit`;
 }
-function demoBanner() {
-  return `<div class="banner"><span><b>Estás viendo datos de ejemplo</b> de una panadería para que veas cómo funciona.</span><span class="spacer"></span><button type="button" class="btn sm pri" data-act="start-own">Empezar con mi negocio</button></div>`;
+function welcome() {
+  return `<div class="card welcome"><div><span class="eyebrow">Primeros pasos</span><h2>Bienvenido a OBG Audit</h2><p>Empieza dando de alta lo que vendes y lo que usas para producir. Con eso el panel, las alertas y los reportes se llenan solos.</p></div>
+  <ol class="steps"><li><b>Ponle nombre a tu negocio</b><a href="#ajustes">Ir a Ajustes</a></li><li><b>Agrega tus productos y materias primas</b><button type="button" class="btn sm pri" data-act="new" data-t="articulo">Nuevo artículo</button></li><li><b>Registra compras, producción y ventas</b><span>desde el panel o el menú</span></li></ol></div>`;
 }
 function delta(cur, prev, inverse) {
   if (prev == null) return "";
@@ -725,7 +737,7 @@ VIEW_FN.ajustes = () => `
         <label class="btn" for="importFile" style="cursor:pointer">${ico("up")}Restaurar respaldo</label><input type="file" id="importFile" accept=".json,application/json" hidden></div>
         <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px">
           <b style="font-size:14px">Reiniciar</b>
-          <div class="toolbar"><button type="button" class="btn danger" data-act="reset">Borrar todos los datos</button><button type="button" class="btn ghost" data-act="load-demo">Cargar datos de ejemplo</button></div>
+          <div class="toolbar"><button type="button" class="btn danger" data-act="reset">Borrar todos los datos</button></div>
         </div>
       </div></div>
   </div>
@@ -947,9 +959,7 @@ document.addEventListener("click", e => {
   else if (a === "backup") download(`obg-respaldo-${today()}.json`, JSON.stringify(S, null, 1), "application/json");
   else if (a === "backup-copy") copy(JSON.stringify(S), "Respaldo");
   else if (a === "theme") { S.ui.theme = b.dataset.k; save(); applyTheme(); render(); }
-  else if (a === "reset") confirmBox("Borrar todos los datos", "Se eliminan artículos, movimientos y gastos de este navegador. Descarga un respaldo antes si quieres conservarlos.", "Borrar todo", () => { S = blank(S.config.negocio.replace(/ \(ejemplo\)$/, "")); commit("Datos borrados"); location.hash = "#inventario"; });
-  else if (a === "start-own") confirmBox("Empezar con tu negocio", "Se borran los datos de ejemplo y quedas con un sistema en blanco. Después puedes ponerle nombre a tu negocio en Ajustes.", "Empezar en blanco", () => { S = blank(); commit("Listo. Agrega tu primer artículo"); location.hash = "#inventario"; });
-  else if (a === "load-demo") confirmBox("Cargar datos de ejemplo", "Se reemplazan tus datos actuales por los de una panadería de ejemplo.", "Cargar ejemplo", () => { S = demoData(); commit("Datos de ejemplo cargados"); });
+  else if (a === "reset") confirmBox("Borrar todos los datos", "Se eliminan artículos, movimientos y gastos de este navegador. Descarga un respaldo antes si quieres conservarlos.", "Borrar todo", () => { S = blank(S.config.negocio); commit("Datos borrados"); location.hash = "#inventario"; });
 });
 $("#modal").addEventListener("submit", e => {
   e.preventDefault(); if (!onSubmit) return;
@@ -961,7 +971,7 @@ $("#overlay").addEventListener("mousedown", e => { if (e.target.id === "overlay"
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#overlay").classList.contains("open")) closeModal(); });
 document.addEventListener("input", e => { if (e.target.id === "invSearch") { invQuery = e.target.value; const pos = e.target.selectionStart; render(); const s = $("#invSearch"); s.focus(); s.setSelectionRange(pos, pos); } });
 document.addEventListener("submit", e => {
-  if (e.target.id === "cfgForm") { e.preventDefault(); S.config.negocio = $("#cfgNombre").value.trim() || "Mi negocio"; S.config.moneda = $("#cfgMoneda").value; S.config.demo = S.config.demo && /ejemplo/.test(S.config.negocio); save(); render(); toast("Ajustes guardados"); }
+  if (e.target.id === "cfgForm") { e.preventDefault(); S.config.negocio = $("#cfgNombre").value.trim() || "Mi negocio"; S.config.moneda = $("#cfgMoneda").value; save(); render(); toast("Ajustes guardados"); }
 });
 document.addEventListener("change", e => {
   if (e.target.id !== "importFile") return;
@@ -977,63 +987,7 @@ document.addEventListener("change", e => {
 });
 window.addEventListener("hashchange", route);
 
-/* ============ Datos de ejemplo: panadería, últimos ~100 días ============ */
-function demoData() {
-  const prev = S; S = blank("Panadería La Espiga (ejemplo)"); S.config.demo = true;
-  let seed = 20261110; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-  const ri = (a, b) => Math.floor(a + rnd() * (b - a + 1));
-  const add = (o) => { const p = { id: uid("a"), receta: [], categoria: "", precio: 0, ...o }; S.productos.push(p); return p.id; };
-  const H = add({ sku: "MP-001", nombre: "Harina de trigo", tipo: "materia", categoria: "Secos", unidad: "kg", stock: 150, minimo: 60, costo: 17.5 });
-  const A = add({ sku: "MP-002", nombre: "Azúcar estándar", tipo: "materia", categoria: "Secos", unidad: "kg", stock: 70, minimo: 25, costo: 26 });
-  const M = add({ sku: "MP-003", nombre: "Mantequilla", tipo: "materia", categoria: "Refrigerados", unidad: "kg", stock: 30, minimo: 12, costo: 148 });
-  const E = add({ sku: "MP-004", nombre: "Huevo", tipo: "materia", categoria: "Refrigerados", unidad: "pza", stock: 540, minimo: 180, costo: 3.1 });
-  const L = add({ sku: "MP-005", nombre: "Levadura fresca", tipo: "materia", categoria: "Refrigerados", unidad: "kg", stock: 5, minimo: 2, costo: 112 });
-  const C = add({ sku: "MP-006", nombre: "Cacao en polvo", tipo: "materia", categoria: "Secos", unidad: "kg", stock: 8, minimo: 3, costo: 165 });
-  const K = add({ sku: "MP-007", nombre: "Caja para pastel", tipo: "materia", categoria: "Empaque", unidad: "pza", stock: 120, minimo: 40, costo: 9 });
-  const B = add({ sku: "MP-008", nombre: "Bolsa celofán", tipo: "materia", categoria: "Empaque", unidad: "pza", stock: 300, minimo: 100, costo: 1.4 });
-  const prods = [
-    { id: add({ sku: "PT-001", nombre: "Concha", tipo: "producto", categoria: "Pan dulce", unidad: "pza", stock: 0, minimo: 6, costo: 0, precio: 15 }), rec: [[H, .06], [A, .022], [M, .008], [E, .3], [L, .002]], mo: 1.6, q: [90, 130], sell: .9 },
-    { id: add({ sku: "PT-002", nombre: "Croissant de mantequilla", tipo: "producto", categoria: "Hojaldre", unidad: "pza", stock: 0, minimo: 3, costo: 0, precio: 29 }), rec: [[H, .07], [M, .036], [E, .2], [A, .01], [L, .003]], mo: 3.2, q: [40, 65], sell: .88 },
-    { id: add({ sku: "PT-003", nombre: "Pastel de chocolate", tipo: "producto", categoria: "Pasteles", unidad: "pza", stock: 0, minimo: 1, costo: 0, precio: 430 }), rec: [[H, .5], [A, .42], [M, .25], [E, 6], [C, .16], [K, 1]], mo: 55, q: [2, 5], sell: .85 },
-    { id: add({ sku: "PT-004", nombre: "Galletas de avena (12 pzas)", tipo: "producto", categoria: "Galletas", unidad: "bolsa", stock: 0, minimo: 3, costo: 0, precio: 68 }), rec: [[H, .22], [A, .11], [M, .09], [E, 2], [B, 1]], mo: 6, q: [14, 24], sell: .9, every: 2 }
-  ];
-  const prov = { [H]: "Molinos del Bajío", [A]: "Abarrotes Mayoreo Centro", [M]: "Lácteos San Marcos", [E]: "Granja El Rocío", [L]: "Lácteos San Marcos", [C]: "Abarrotes Mayoreo Centro", [K]: "Empaques Querétaro", [B]: "Empaques Querétaro" };
-  const base = Object.fromEntries(S.productos.map(p => [p.id, p.costo]));
-  const start = addDays(today(), -100), end = today();
-  for (let d = start, i = 0; d <= end; d = addDays(d, 1), i++) {
-    const dow = parse(d).getDay();
-    // Reposición semanal (lunes)
-    if (dow === 1) for (const m of S.productos.filter(p => p.tipo === "materia")) if (m.stock < m.minimo * 2.2 && !(d > addDays(end, -6) && (m.id === L || m.id === K))) opCompra({ id: uid("c"), fecha: d, productoId: m.id, cantidad: r6(Math.ceil(m.minimo * 3 - m.stock)), costoUnit: r6(base[m.id] * (0.98 + rnd() * .06)), proveedor: prov[m.id] });
-    const dd = parse(d).getDate();
-    if (dd === 1) opGasto({ id: uid("g"), fecha: d, concepto: "Renta del local", categoria: "Renta", monto: 14500 });
-    if (dd === 15 || parse(addDays(d, 1)).getDate() === 1) opGasto({ id: uid("g"), fecha: d, concepto: "Nómina quincenal (4 personas)", categoria: "Sueldos", monto: 19800 });
-    if (dd === 8) opGasto({ id: uid("g"), fecha: d, concepto: "Gas LP para hornos", categoria: "Servicios (luz, agua, gas)", monto: ri(3800, 4600) });
-    if (dd === 20) opGasto({ id: uid("g"), fecha: d, concepto: "Recibo de luz", categoria: "Servicios (luz, agua, gas)", monto: ri(2100, 2900) });
-    if (dd === 12) opGasto({ id: uid("g"), fecha: d, concepto: "Publicidad en redes", categoria: "Publicidad", monto: 1500 });
-    if (dd === 25 && rnd() < .6) opGasto({ id: uid("g"), fecha: d, concepto: "Mantenimiento de batidora", categoria: "Mantenimiento", monto: ri(900, 2400) });
-    if (dow === 0) continue; // domingo cerrado
-    for (const pr of prods) {
-      if (pr.every && i % pr.every) continue;
-      const q = ri(...pr.q) * (dow === 6 ? 1.25 : 1) | 0;
-      const ins = pr.rec.map(([id, c]) => ({ productoId: id, cantidad: r6(c * q) }));
-      for (const x of ins) { const m = P(x.productoId); if (m.stock < x.cantidad) opCompra({ id: uid("c"), fecha: d, productoId: m.id, cantidad: r6(Math.ceil(x.cantidad + m.minimo)), costoUnit: r6(base[m.id] * 1.05), proveedor: prov[m.id] }); }
-      opProduccion({ id: uid("r"), fecha: d, productoId: pr.id, cantidad: q, manoObra: r6(pr.mo * q), insumos: ins });
-      const p = P(pr.id);
-      const may = pr.id === prods[0].id && dow === 3 ? Math.floor(p.stock * .25) : 0;
-      if (may > 0) opVenta({ id: uid("v"), fecha: d, productoId: p.id, cantidad: may, precio: r6(p.precio * .85), cliente: "Cafetería Norte (mayoreo)" });
-      const s = Math.min(p.stock, Math.round(p.stock * (pr.sell - .06 + rnd() * .1)));
-      if (s > 0) opVenta({ id: uid("v"), fecha: d, productoId: p.id, cantidad: s, precio: p.precio, cliente: "Mostrador" });
-      const left = Math.floor(p.stock - pr.q[0] * .1);
-      if (left > 0 && rnd() < .55) opPerdida({ id: uid("l"), fecha: d, productoId: p.id, cantidad: Math.min(left, ri(1, Math.max(1, Math.ceil(pr.q[0] * .06)))), motivo: rnd() < .7 ? "Merma" : "Caducidad", nota: "Sobrante del día" });
-    }
-    if (rnd() < .04) opPerdida({ id: uid("l"), fecha: d, productoId: E, cantidad: ri(6, 18), motivo: "Daño", nota: "Charola rota en recepción" });
-  }
-  // Situación actual: algunos insumos quedan bajos para mostrar alertas
-  const lv = P(L); if (lv.stock > lv.minimo * .6) opPerdida({ id: uid("l"), fecha: end, productoId: L, cantidad: r6(lv.stock - lv.minimo * .6), motivo: "Caducidad", nota: "Levadura vencida" });
-  const out = S; S = prev; return out;
-}
-
-if (!S || !S.productos) S = demoData();
+if (!S || !S.productos || S.config?.demo) { S = blank(); save(); }
 applyTheme();
 route();
 </script>

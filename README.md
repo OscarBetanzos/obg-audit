@@ -14,7 +14,7 @@ Sistema de control para negocios: **inventario, producción, ventas, ganancias y
 - **Reportes:** estado de resultados por periodo, rentabilidad por producto y exportación a CSV (Excel / Google Sheets).
 - **Ajustes:** nombre del negocio, moneda, tema claro u oscuro, respaldo y restauración de datos.
 
-Trae datos de ejemplo de una panadería para ver cómo funciona; con “Empezar con mi negocio” se queda en blanco.
+Arranca en blanco: das de alta tus artículos y la app hace el resto.
 
 ## Cómo usarla
 
