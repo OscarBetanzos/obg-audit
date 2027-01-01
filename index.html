@@ -1225,7 +1225,7 @@ let tk = null;
 window.addEventListener("afterprint", () => document.body.classList.remove("pt"));
 
 /* ============ Código de barras ============ */
-const btnCam = id => "BarcodeDetector" in window && navigator.mediaDevices ? `<button type="button" class="btn" data-act="camara" data-id="${id}">Cámara</button>` : "";
+const btnCam = id => !inArtifact && "BarcodeDetector" in window && navigator.mediaDevices ? `<button type="button" class="btn" data-act="camara" data-id="${id}">Cámara</button>` : "";
 const leerLineas = () => $$("#v_ln .ln").map(rw => { const c = rw.querySelector(".ln-c").value; return { id: rw.dataset.id, productoId: rw.querySelector(".ln-p").value, cantidad: Number(rw.querySelector(".ln-q").value) || 0, precio: c === "" ? NaN : Number(c) }; });
 function escanear(txt) {
   const c = String(txt || "").trim(); if (!c) return null;
